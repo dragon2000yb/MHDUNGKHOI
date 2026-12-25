@@ -1,0 +1,23 @@
+*.3dm
+*.3dmbak
+*.3dmbak.*
+*.rhl
+*.log
+*.zip
+*.png
+*.rhp
+*.pdb
+*.dll
+*.user
+.vs/
+bin/
+obj/
+__pycache__/
+# Local experiments and model-specific utilities
+/canh*.py
+/build17.py
+/inspect*.py
+/measure*.py
+/load_mh.py
+/fins17.json
+/measures.txt

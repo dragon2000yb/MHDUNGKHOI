@@ -6,11 +6,17 @@ Open `TESTDUNGKHOI.3dm` in Rhino 8. The original Perspective view shows the unbu
 
 Build the C# plugin with `MH_DungKhoi\build.cmd` and run `MHDungKhoi` in Rhino 8. Keep geometry recognition independent of file names and object IDs. Only the integration test `test_plugin.py` uses the private local fixture. Never commit CAD files or local credentials.
 
+## Room-specific fin layouts
+
+Use the current room's 3D model and confirmed fabrication requirements. Remeasure each profile, slot, foot, bracket and bore location. Verify symmetry before mirroring A/B. Treat dimensions from TESTDUNGKHOI, V5 and TRAN 304 as project-specific references. Ask about missing fabrication allowances before applying them.
+
+TRAN 304 used 17 mirrored pairs. Each 8 mm acrylic blade had an outer hook extending 10 mm, with a 5 mm gap below the shoulder and a flush bottom. The Ø6 retainer cleared the bracket. The 3D slot stayed 8 mm wide. Only the flat pattern used a 0.5 mm outward offset per side, giving a 9 mm cut width with a centered 3 mm bridge. Recheck the layout and labels for each room.
+
 ## Stainless Steel Sleeve and Sheet Metal Bracket
 
-Preserve the original left fin in world coordinates. Never transfer the pose or profile from the built example. Trim the curved root, extend it through the main body and split at the actual intersection. Check the unchanged outline against the original within 0.001 mm. Align the weld perimeter to the actual body surface. Hide the original fin reversibly. Keep the reference intact and show the assembly in its installed position unless an exploded view is requested.
+Preserve the original left fin in world coordinates. Never transfer the pose or profile from the built example. Identify the root by proximity to the weld body. Test both upward and downward fins. Trim the curved root, extend it through the main body and split at the actual intersection. Check the unchanged outline against the original within 0.001 mm. Align the weld perimeter to the actual body surface. Hide the original fin reversibly. Keep the reference intact and show the assembly in its installed position unless an exploded view is requested.
 
-- Fit the 8 mm clear acrylic blade into the centered slot of the 30 mm stainless sleeve. This leaves 11 mm on each side.
+- Fit the 8 mm clear acrylic blade into the centered slot of the original stainless sleeve. Measure each sleeve independently and preserve its width. Each cheek measures (width − 8 mm) / 2, or 11 mm for the 30 mm example. Measure the centered source acrylic independently of its final thickness.
 - Weld the fixed bracket root to the main body. Slide the removable stainless sleeve over the free end toward the weld.
 - Offset the sleeve surfaces inward by 2 mm with `OffsetSrf` or equivalent geometry. Trim the bracket to approximately 120 mm along the insertion axis from the center of the weld. Treat the offset as clearance geometry. Confirm sheet gauge separately.
 - Keep each outer section within the envelope of the sections closer to the root. Flatten any projecting bottom to a common plane inside the offset envelope. Keep adjacent faces perpendicular for 90-degree bends. Check the full insertion path.

@@ -6,6 +6,31 @@ using I=Rhino.Geometry.Intersect.Intersection;
 namespace MH {
 public class Fin {
  const double T=.01;
+ public const double Blade=8;
+ public static bool FitsSlot(double width){return (width-Blade)/2>2+T;}
+ public double Width {get;private set;}
+ public double SourceThickness {get;private set;}
+ // The profile faces are separated by a straight extrusion edge at the lower corner.
+ public static BrepEdge WidthEdge(Brep steel){
+    var longest=steel.Edges.OrderByDescending(e=>e.GetLength()).First();
+    var a=longest.PointAtStart;var b=longest.PointAtEnd;
+    if(a.Z>b.Z){var temp=a;a=b;b=temp;}
+    foreach(int index in longest.AdjacentFaces()){
+        Plane plane;
+        if(!steel.Faces[index].TryGetPlane(out plane,T))continue;
+        foreach(var edge in steel.Edges){
+            if(!edge.IsLinear(T) || edge.GetLength()<=T)continue;
+            var v=edge.PointAtEnd-edge.PointAtStart;
+            if(edge.PointAtEnd.DistanceTo(a)<T)v=-v;
+            else if(edge.PointAtStart.DistanceTo(a)>=T)continue;
+            if(Vector3d.CrossProduct(v,plane.Normal).Length>T)continue;
+            if(steel.Edges.Any(e=>Math.Abs(e.GetLength()-longest.GetLength())<T &&
+                ((e.PointAtStart.DistanceTo(a+v)<T && e.PointAtEnd.DistanceTo(b+v)<T) ||
+                 (e.PointAtEnd.DistanceTo(a+v)<T && e.PointAtStart.DistanceTo(b+v)<T))))return edge;
+        }
+    }
+    return null;
+ }
  readonly Brep frame;
  Point3d o;
  Vector3d n,x,y;
@@ -14,7 +39,12 @@ public class Fin {
  public Brep[] Parts;
  public static Brep ToBrep(GeometryBase g){
     var ex=g as Extrusion;
-    return ex!=null?ex.ToBrep(true):g as Brep;
+    var b=ex!=null?ex.ToBrep(true):g as Brep;
+    if(b!=null && !b.IsValid){
+        b=b.DuplicateBrep();
+        b.SetTolerancesBoxesAndFlags();
+    }
+    return b;
  }
  public static void Check(bool ok,string msg){if(!ok)throw new InvalidOperationException(msg);}
  static Curve Join(params Curve[] cc){
@@ -51,31 +81,41 @@ public class Fin {
     return b.Edges.Where(e=>Math.Abs(Z(e.PointAtStart)-z)<T && Math.Abs(Z(e.PointAtEnd)-z)<T)
         .Select(e=>e.DuplicateCurve()).ToList();
  }
- public Fin(Brep steel,Brep mica,Brep body){
+ public Fin(Brep steel,Brep mica,Brep body,BrepEdge width){
     frame=body;
     Check(steel!=null && mica!=null && steel.IsSolid && mica.IsSolid,"Cần inox và mica gốc dạng khối kín");
     var longest=steel.Edges.OrderByDescending(e=>e.GetLength()).First();
     var a=longest.PointAtStart;var b=longest.PointAtEnd;
-    if(a.Z>b.Z){var temp=a;a=b;b=temp;}
-    var width=steel.Edges.First(e=>Math.Abs(e.GetLength()-30)<T && Math.Min(e.PointAtStart.DistanceTo(a),e.PointAtEnd.DistanceTo(a))<T);
+    // Use the weld body to orient the profile, including ceiling-mounted fins.
+    if(a.DistanceTo(frame.ClosestPoint(a))>b.DistanceTo(frame.ClosestPoint(b))){
+        var temp=a;a=b;b=temp;
+    }
+    Width=width.GetLength();
     n=width.PointAtEnd-width.PointAtStart;n.Unitize();
     x=Vector3d.CrossProduct(n,Vector3d.ZAxis);x.Unitize();
     if(x*(b-a)<0){x=-x;n=-n;}
+    if(b.Z<a.Z)n=-n;
     y=Vector3d.CrossProduct(x,n);
     o=(width.PointAtStart-a)*n<(width.PointAtEnd-a)*n?width.PointAtStart:width.PointAtEnd;
     var outline=Side(steel,0);
     lower=outline.OrderByDescending(e=>e.GetLength()).First();
     outline.Remove(lower);
     if(X(lower.PointAtStart)<X(lower.PointAtEnd))lower.Reverse();
-    var acrylic=Side(mica,10);
-    Check(acrylic.Count>=2 && Side(mica,20).Count>=2,"Mica gốc phải dày 10 mm và nằm giữa inox 30 mm");
+    var levels=mica.Vertices.Select(v=>Z(v.Location)).ToArray();
+    double lo=levels.Min(),hi=levels.Max();
+    SourceThickness=hi-lo;
+    Check(SourceThickness>T && Math.Abs(lo+hi-Width)<2*T &&
+        levels.All(z=>Math.Min(z-lo,hi-z)<T),"Mica phải nằm giữa hai má inox");
+    var acrylic=Side(mica,lo);
+    Check(acrylic.Count>=2 && Side(mica,hi).Count>=2,"Không tìm thấy hai mặt mica");
     var verts=acrylic.SelectMany(c=>new[]{c.PointAtStart,c.PointAtEnd}).OrderBy(X).ToArray();
     var root=verts.First();var tip=verts.Last();
     // Follow the two routes between the acrylic root and tip.
+    Check(root.DistanceTo(tip)>T,"Biên mica rỗng");
     var c1=Walk(acrylic,root,tip);var c2=Walk(acrylic,root,tip);
-    outer=Shift(Y(c1.PointAtNormalizedLength(.5))>Y(c2.PointAtNormalizedLength(.5))?c1:c2,n);
-    o=root-10*n;
-    var p=tip-10*n;
+    outer=Shift(Y(c1.PointAtNormalizedLength(.5))>Y(c2.PointAtNormalizedLength(.5))?c1:c2,n*((Width-Blade)/2-lo));
+    o=root-lo*n;
+    var p=tip-lo*n;
     cap=Walk(outline,lower.PointAtStart,p);
     if(cap!=null)cap.Reverse();
     seat=Walk(outline,p,o);seat.Reverse();
@@ -124,6 +164,8 @@ public class Fin {
  };
  public bool Calibrated;
  public void Build(double arm=120,double depth=12,double start=34,double stop=43,bool auto=true){
+    double margin=(Width-Blade)/2;
+    Check(FitsSlot(Width),"Inox quá hẹp cho mica 8 mm và tay tôn lùi 2 mm mỗi bên");
     if(auto)for(int i=0;i<presets.GetLength(0);i++)
         if(Math.Abs(presets[i,0]-Length)<.02){
             start=presets[i,1];stop=presets[i,2];Calibrated=true;break;
@@ -134,19 +176,19 @@ public class Fin {
     var dir=Vector3d.CrossProduct(n,B.TangentAt(t));
     if(dir*y>0)dir=-dir;
     var pin=B.PointAt(t)+dir*(depth/2);
-    double tip=Weld(15)+arm;
+    double tip=Weld(Width/2)+arm;
     double floor=lower.DivideEquidistant(.5).Where(p=>X(p)<=tip).Select(Y).Max()+2.1;
-    if(Math.Abs(Length-presets[0,0])<.02 && arm==120)floor=-52.55803612688;
+    if(Math.Abs(Width-30)<T && Math.Abs(Length-presets[0,0])<.02 && arm==120)floor=-52.55803612688;
     double top=-2,lip=Math.Min(floor+14.45,Y(pin)-6);
     double taper=Math.Min(20.36809162,X(pin)-3);
-    double slope=Math.Abs(Weld(0)-Weld(30))/30;
-    double s1=Math.Max(taper-55,Math.Max(Weld(0),Weld(30))+9*Math.Sqrt(1+slope*slope));
+    double slope=Math.Abs(Weld(0)-Weld(Width))/Width;
+    double s1=Math.Max(taper-55,Math.Max(Weld(0),Weld(Width))+9*Math.Sqrt(1+slope*slope));
     double s2=Math.Min(s1+38,taper-10.5);
     Pitch=s2-s1;
     Check(Pitch>19 && taper<tip && lip>floor+3,"Không đủ chỗ đặt vít hoặc chấn tay tôn");
     Func<double,Point3d[]> screws=z=>new[]{P(s1,floor+15.45,z),P(s2,floor+15.45,z)};
     var ext=lower.Extend(CurveEnd.End,35,CurveExtensionStyle.Smooth);
-    var cutter=Surface.CreateExtrusion(Root(-6,36,-130),Vector3d.ZAxis*200).ToBrep();
+    var cutter=Surface.CreateExtrusion(Root(-6,Width+6,-130),Vector3d.ZAxis*(Math.Sign(y.Z)*200)).ToBrep();
     Func<double,Brep> cheek=z=>{
         var low=Shift(ext,n*z);
         Curve[] cc;Point3d[] pp;double u;
@@ -156,11 +198,11 @@ public class Fin {
         return Panel(Join(Shift(seat,n*z),cap==null?null:Shift(cap,n*z),low,
             Line(low.PointAtEnd,a),Line(a,P(0,0,z))),screws(z).Concat(new[]{pin+n*z}).ToArray());
     };
-    var roof=Panel(Join(Root(0,30,0),Line(P(Weld(30),0,30),P(0,0,30)),
-        Line(P(0,0,30),o),Line(o,P(Weld(0),0,0))));
-    var bottom=Strip(ext,30).Split(cutter,.001).OrderByDescending(v=>v.GetArea()).First();
-    var shell=Assemble(cheek(0),cheek(30),roof,bottom,cap==null?null:Strip(cap,30),
-        Strip(A,30),Strip(B,11),Strip(Shift(B,n*19),11),Strip(C,30));
+    var roof=Panel(Join(Root(0,Width,0),Line(P(Weld(Width),0,Width),P(0,0,Width)),
+        Line(P(0,0,Width),o),Line(o,P(Weld(0),0,0))));
+    var bottom=Strip(ext,Width).Split(cutter,.001).OrderByDescending(v=>v.GetArea()).First();
+    var shell=Assemble(cheek(0),cheek(Width),roof,bottom,cap==null?null:Strip(cap,Width),
+        Strip(A,Width),Strip(B,margin),Strip(Shift(B,n*(Width-margin)),margin),Strip(C,Width));
     Curve foot=null;
     var mid=B.PointAt(Param(B,80));
     foreach(double d in new[]{depth,-depth}){
@@ -174,14 +216,14 @@ public class Fin {
     var tongue=Join(ledge,foot,Line(foot.PointAtEnd,B.PointAtEnd));
     Gap=foot.DivideEquidistant(1).Min(p=>Dist(lower,p));
     Check(Gap>1 && Dist(ledge,pin)>5.9 && Dist(foot,pin)>4 && I.CurveCurve(foot,lower,T,T).Count==0,"Chân mica không đủ khoảng hở");
-    var profile=Join(outer,Shift(A,11*n),Shift(tongue,11*n),Shift(C,11*n));
-    var mica=Strip(profile,8).CapPlanarHoles(T);
+    var profile=Join(outer,Shift(A,margin*n),Shift(tongue,margin*n),Shift(C,margin*n));
+    var mica=Strip(profile,Blade).CapPlanarHoles(T);
     if(mica.SolidOrientation==BrepSolidOrientation.Inward)mica.Flip();
-    var bore=new Cylinder(new Circle(new Plane(pin,n),3),30).ToBrep(true,true);
+    var bore=new Cylinder(new Circle(new Plane(pin,n),3),Width).ToBrep(true,true);
     mica=Brep.CreateBooleanDifference(mica,bore,T).Single();
     Check(mica.IsSolid && mica.IsValid,"Mica không kín");
     var walls=new List<Brep>();
-    foreach(double z in new[]{2d,28d}){
+    foreach(double z in new[]{2d,Width-2}){
         var a=P(Weld(z,top),top,z);
         var side=new PolylineCurve(new[]{a,P(taper-28,top,z),P(taper-16,top+(lip-top)*.42,z),
             P(taper,lip,z),P(tip,lip,z),P(tip,floor,z),P(Weld(z,floor),floor,z),a});
@@ -189,16 +231,16 @@ public class Fin {
         walls.Add(Panel(side,screws(z)));
     }
     foreach(double z in new[]{floor,top}){
-        var r=Root(2,28,z);
+        var r=Root(2,Width-2,z);
         Check(r.DivideEquidistant(1).All(p=>p.DistanceTo(frame.ClosestPoint(p))<T),"Sai đường hàn");
         double l=z==floor?tip:taper-28;
-        walls.Add(Panel(Join(r,new PolylineCurve(new[]{r.PointAtEnd,P(l,z,28),P(l,z,2),r.PointAtStart}))));
+        walls.Add(Panel(Join(r,new PolylineCurve(new[]{r.PointAtEnd,P(l,z,Width-2),P(l,z,2),r.PointAtStart}))));
     }
     var bracket=Assemble(walls.ToArray());
-    foreach(double z in new[]{2d,28d}){
+    foreach(double z in new[]{2d,Width-2}){
         var p=pin+z*n;Check(p.DistanceTo(bracket.ClosestPoint(p))>5,"Lỗ mica vướng tôn");
     }
-    Check(screws(15).All(p=>p.DistanceTo(mica.ClosestPoint(p))>8),"Lỗ vít vướng mica");
+    Check(screws(Width/2).All(p=>p.DistanceTo(mica.ClosestPoint(p))>8),"Lỗ vít vướng mica");
     if(bracket.Faces[0].NormalAt(0,0)*n>0)bracket.Flip();
     if(shell.Faces[0].NormalAt(0,0)*n>0)shell.Flip();
     Parts=new[]{shell,mica,bracket};

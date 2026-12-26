@@ -21,12 +21,12 @@ public sealed class Config : Dialog<bool> {
         return new NumericStepper{MinValue=min,MaxValue=max,Value=val,DecimalPlaces=1,Increment=1,Width=100};
     }
     public Config(int count,int ignored){
-        Title="MH Dựng Khối   /   0.1";
+        Title="MH Dựng Khối   /   0.2.1";
         Padding=new Eto.Drawing.Padding(18);
         Resizable=false;
         var layout=new DynamicLayout{Spacing=new Eto.Drawing.Size(15,9)};
         layout.AddRow(new Label{Text=String.Format("CÁNH INOX MICA    ·    {0} cặp    ·    {1} đối tượng bỏ qua",count,ignored)});
-        layout.AddRow(new Label{Text="Inox 30 mm     /     Mica 8 mm     /     Lỗ Ø6 mm"});
+        layout.AddRow(new Label{Text="Inox theo bề rộng gốc     /     Mica 8 mm     /     Lỗ Ø6 mm"});
         var fields=new TableLayout{Spacing=new Eto.Drawing.Size(24,8)};
         fields.Rows.Add(new TableRow(new Label{Text="Chiều dài tay tôn (mm)"},arm));
         fields.Rows.Add(new TableRow(new Label{Text="Độ sâu chân mica (mm)"},depth));
@@ -51,25 +51,41 @@ public class Pair {
     public Guid Steel,Mica;
 }
 public static class Builder {
-    public static bool HasWidth(Brep b,double w){
-        return b!=null && b.IsSolid && b.Edges.Count(e=>e.IsLinear(.01) && Math.Abs(e.GetLength()-w)<.01)>=2;
-    }
     public static List<Pair> Match(Brep frame,Dictionary<Guid,Brep> items){
-        var result=new List<Pair>();
-        var sheets=items.Where(a=>HasWidth(a.Value,10)).ToList();
-        foreach(var steel in items.Where(a=>HasWidth(a.Value,30))){
-            var center=steel.Value.GetBoundingBox(true).Center;
-            foreach(var sheet in sheets.OrderBy(a=>center.DistanceTo(a.Value.GetBoundingBox(true).Center)).ToList()){
-                if(sheet.Key==steel.Key || center.DistanceTo(sheet.Value.GetBoundingBox(true).Center)>180)continue;
+        var solids=items.Where(a=>a.Value!=null && a.Value.IsSolid && a.Value.IsValid).ToList();
+        var boxes=solids.ToDictionary(a=>a.Key,a=>a.Value.GetBoundingBox(true));
+        var candidates=new List<Pair>();
+        foreach(var steel in solids){
+            var width=Fin.WidthEdge(steel.Value);
+            // The finished slot and both bracket offsets must fit inside the sleeve.
+            if(width==null || !Fin.FitsSlot(width.GetLength()))continue;
+            var bounds=boxes[steel.Key];
+            bounds.Inflate(.01);
+            foreach(var sheet in solids){
+                if(sheet.Key==steel.Key || !BoundingBox.Intersection(bounds,boxes[sheet.Key]).IsValid)continue;
                 Fin f;
-                try{f=new Fin(steel.Value,sheet.Value,frame);}
+                try{f=new Fin(steel.Value,sheet.Value,frame,width);}
                 catch(InvalidOperationException){continue;}
                 catch(ArgumentException){continue;}
-                result.Add(new Pair{Fin=f,Steel=steel.Key,Mica=sheet.Key});
-                sheets.Remove(sheet);break;
+                candidates.Add(new Pair{Fin=f,Steel=steel.Key,Mica=sheet.Key});
             }
         }
-        return result;
+        // Never reuse a solid or silently resolve ambiguous pairs by selection order.
+        var uses=candidates.SelectMany(p=>new[]{p.Steel,p.Mica}).GroupBy(id=>id).ToDictionary(g=>g.Key,g=>g.Count());
+        return candidates.Where(p=>uses[p.Steel]==1 && uses[p.Mica]==1).ToList();
+    }
+    public static List<Pair> CompleteSelection(RhinoDoc doc,Guid frameId,Brep frame,Dictionary<Guid,Brep> selected){
+        var bounds=selected.Values.Where(b=>b!=null && b.IsSolid).Select(b=>{
+            var box=b.GetBoundingBox(true);box.Inflate(.01);return box;
+        }).ToArray();
+        var nearby=new Dictionary<Guid,Brep>(selected);
+        foreach(var obj in doc.Objects.GetObjectList(ObjectType.Brep|ObjectType.Extrusion)){
+            if(obj.Id==frameId || nearby.ContainsKey(obj.Id) || !obj.IsNormal || obj.IsReference ||
+               !doc.Layers[obj.Attributes.LayerIndex].IsVisible || doc.Layers[obj.Attributes.LayerIndex].IsLocked)continue;
+            var box=obj.Geometry.GetBoundingBox(false);
+            if(bounds.Any(b=>BoundingBox.Intersection(b,box).IsValid))nearby.Add(obj.Id,Fin.ToBrep(obj.Geometry));
+        }
+        return Match(frame,nearby).Where(p=>selected.ContainsKey(p.Steel) || selected.ContainsKey(p.Mica)).ToList();
     }
     public static void Validate(List<Pair> pairs){
         for(int i=0;i<pairs.Count;i++)for(int j=0;j<i;j++)
@@ -137,15 +153,20 @@ public sealed class DungKhoi : Rhino.Commands.Command{
             var frame=Fin.ToBrep(doc.Objects.FindId(frameId).Geometry);
             Fin.Check(frame!=null,"Chọn thân khối dạng Brep hoặc extrusion");
             var items=new Dictionary<Guid,Brep>();
-            using(var pick=Picker("MH • Quét cả inox 30 và mica gốc 10 mm, rồi Enter")){
+            using(var pick=Picker("MH • Quét cả inox và mica gốc, rồi Enter")){
                 pick.GetMultiple(1,0);if(pick.CommandResult()!=Result.Success)return Result.Cancel;
                 foreach(var r in pick.Objects())if(r.ObjectId!=frameId)items[r.ObjectId]=Fin.ToBrep(r.Object().Geometry);
             }
             doc.Objects.UnselectAll();doc.Views.Redraw();
             var pairs=Builder.Match(frame,items);
-            Fin.Check(pairs.Count>0,"Không tìm thấy cặp. Chọn cả inox 30 và mica 10 chưa build.");
+            if(pairs.Count==0)pairs=Builder.CompleteSelection(doc,frameId,frame,items);
+            Fin.Check(pairs.Count>0,"Không tìm thấy cặp. Chọn thân sát gốc cánh, rồi quét cả inox và mica gốc cùng mặt phẳng giữa.");
+            foreach(var pair in pairs)
+                RhinoApp.WriteLine("MH • Inox {0:0.###} mm, mica {1:0.###} → 8 mm",pair.Fin.Width,pair.Fin.SourceThickness);
             bool hide;
-            using(var ui=new Config(pairs.Count,items.Count-2*pairs.Count)){
+            int picked=pairs.Sum(p=>(items.ContainsKey(p.Steel)?1:0)+(items.ContainsKey(p.Mica)?1:0));
+            using(var ui=new Config(pairs.Count,items.Count-picked)){
+                if(picked<2*pairs.Count)ui.Title+="  •  Tự ghép thêm "+(2*pairs.Count-picked)+" chi tiết";
                 if(!ui.ShowModal(Rhino.UI.RhinoEtoApp.MainWindow))return Result.Cancel;
                 hide=ui.HideSources;
                 for(int i=0;i<pairs.Count;i++){

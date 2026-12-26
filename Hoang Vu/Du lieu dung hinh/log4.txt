@@ -1,0 +1,16 @@
+('intersection', 9287.1754486723767, 9261.3820434330955)
+Trong Trai - Than
+Trong Trai - Go 1
+Trong Trai - Go 2
+Trong Phai - Than
+Trong Phai - Go 1
+Trong Phai - Go 2
+('intersection', 8790.1336618673322, 8795.3057946499121)
+Ngoai Trai - Than
+Ngoai Trai - Go 1
+Ngoai Trai - Go 2
+Ngoai Phai - Than
+Ngoai Phai - Go 1
+Ngoai Phai - Go 2
+True
+(76, 76)

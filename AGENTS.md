@@ -12,6 +12,13 @@ Use the current room's 3D model and confirmed fabrication requirements. Remeasur
 
 TRAN 304 used 17 mirrored pairs. Each 8 mm acrylic blade had an outer hook extending 10 mm, with a 5 mm gap below the shoulder and a flush bottom. The Ø6 retainer cleared the bracket. The 3D slot stayed 8 mm wide. Only the flat pattern used a 0.5 mm outward offset per side, giving a 9 mm cut width with a centered 3 mm bridge. Recheck the layout and labels for each room.
 
+For Diamond P202 and P203 fin work, follow [the approved build and flat-pattern reference](references/DIAMOND/P202-P203.md). P202 has 10 A/B pairs and P203 has 17. Check the current 3D and its reference copies before replacing geometry or flat patterns.
+
+- Measure 10 mm from the edge of the Ø6 acrylic retainer bore to the stainless slot edge. Move the bore in the acrylic and both cheeks on the same axis, and reinforce the acrylic locally.
+- At the free tip, use the stainless slot start 30 mm along the seating curve as the datum. The integral acrylic hook runs 10 mm under the closed stainless lip. The notch floor extends 5 mm past the datum into the open-slot side. Keep the slot open to the sleeve interior and retain the original LED geometry.
+- P202 uses a 35 mm run and 25 mm drop at the upper free corner of the bracket. Identify the weld end from the installed 3D. Update the bracket and its flat outline together.
+- Follow the sample layout and use T3 engraving. Cut an 8.6 mm slot with a 3 mm bridge and mark both slot ends as specified in the reference. Unfold the U bracket to the 3D surface dimensions without bend allowance. Use two 5 mm end marks on the bend line and 30 mm segments with 1 mm gaps on the other line.
+
 ## Stainless Steel Sleeve and Sheet Metal Bracket
 
 Preserve the original left fin in world coordinates. Never transfer the pose or profile from the built example. Identify the root by proximity to the weld body. Test both upward and downward fins. Trim the curved root, extend it through the main body and split at the actual intersection. Check the unchanged outline against the original within 0.001 mm. Align the weld perimeter to the actual body surface. Hide the original fin reversibly. Keep the reference intact and show the assembly in its installed position unless an exploded view is requested.

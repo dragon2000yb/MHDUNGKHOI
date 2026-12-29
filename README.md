@@ -23,6 +23,7 @@ Mỗi cánh tạo một nhóm gồm inox, mica 8 mm và tay tôn. Bản 0.2 hỗ
 - `AGENTS.md` ghi quy tắc dựng hình.
 - `test_plugin.py` kiểm thử tích hợp trong Rhino trên dữ liệu mẫu riêng.
 - [Ghi chú và script TRAN 304](references/TRAN304/README.md) lưu riêng phần bù mica, dời lỗ Ø6 và trải tay tôn. Các thao tác này chưa tích hợp vào lệnh `MHDungKhoi`.
+- [Số đo cánh mica](references/CANH-MICA.md) và [khối ốp có cốt MDF](references/KHOI-OP.md) ghi kinh nghiệm rút từ các phòng đã dựng.
 
 Chạy `MH_DungKhoi\build.cmd` trên Windows có Rhino 8. Đóng Rhino trước khi ghi đè bản plugin đang nạp. File đầu ra nằm cạnh mã nguồn.
 

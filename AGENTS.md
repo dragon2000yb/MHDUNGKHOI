@@ -39,3 +39,13 @@ For ceiling or wall blocks in painted steel or stainless steel, read `references
 ## Validation and Review
 
 Use separate named layers for the sleeve, acrylic and bracket. Reopen the assembled file, run `_SelBadObjects` and check `_ShowEdges`. Expect a closed acrylic solid and open sheet surfaces. Verify three sleeve axes, two bracket axes and one acrylic axis. Capture the installed bracket with the sleeve and blade temporarily hidden, then restore the assembly.
+
+## Quy tắc đã chốt (ưu tiên hơn các mục trên)
+
+- 2026-12-29: Độ dày tôn không cố định, hỏi theo từng việc. Không trừ hao chấn khi trải phôi.
+- 2026-12-29: Chốt giữ mica luôn dùng Ø6. Chỉ đổi khi chủ dự án báo.
+- 2026-12-30: Tay tôn hở vỏ inox 2 mm mỗi bên.
+- 2026-12-30: Hai lỗ vít tay tôn cách nhau 60 mm. Số 38 mm ở phần trên chỉ là của file `TESTDUNGKHOI_V5_LEFT.3dm`.
+- 2026-12-30: Tâm chốt mica Ø6 cách mép mica 9 mm, không khoan qua tay tôn. Số 6 mm ở phần trên chỉ là của file `TESTDUNGKHOI_V5_LEFT.3dm`.
+
+Số đo cánh theo phòng nằm trong `references/CANH-MICA.md`.

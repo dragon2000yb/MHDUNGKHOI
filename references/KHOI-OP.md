@@ -37,3 +37,14 @@ Dựng cốt đúng bề dày sẽ đặt xưởng. Phòng mẫu có cốt B2 d�
 4. Cốt nên là khối kín. Vỏ tôn, inox có thể là mặt hở. Phòng mẫu có cả hai kiểu vỏ.
 5. Mọi chi tiết xuất hiện trong bản bóc phải có trong 3D. Hộp 100 × 300 của phòng mẫu có phôi mà không thấy khối 3D.
 6. Để sẵn mối chia theo khổ 1200 × 2420 cho MDF, 1200 × 2950 cho tôn và inox đen. Mối chia đi qua tâm lỗ Ø240 vẫn dùng được, mỗi nửa mang nửa lỗ.
+
+## Đối chiếu với hai phòng khác
+
+Đo từ khối 3D của phòng A và phòng B (xem `CANH-MICA.md`), chưa phải quy tắc chung.
+
+- Nền than tre ở hai phòng này dày 8, không phải 7.
+- Cốt dưới tôn thấp hơn mặt 2, lùi mép 5. Cốt dưới inox ở lưng, lùi mép 2. Cả hai phòng khớp bảng trên. Ngoại lệ: khung tôn vách bên của phòng A có cốt nằm ở lưng.
+- Mép có khe LED ở phòng B: tôn lùi 30, inox lùi 27, khớp bảng trên. Phòng A có bậc vát 20, cốt chỉ lùi khoảng 20 so với mép ngoài.
+- Khe LED cao 18, sâu 25 ở cả hai phòng. Khối dày 80 có LED ở giữa chia 31 + 18 + 31.
+- Hộp tôn cao 140 của phòng A có thêm khung cốt đứng dày 8, cao 130, đỡ tấm cốt mặt.
+- Khi đặt gương hoặc khung TV lên nền than tre, bắt đầu từ mặt trên của nền. Phòng B có chỗ đặt ở 5 trên nền dày 8 nên hai khối chồng nhau 3 mm.

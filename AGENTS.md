@@ -32,6 +32,10 @@ For this end fin the seat measures 723.78 mm. Leave 33.90 mm at the root and 42.
 
 Place one independent bore through both stainless cheeks and the acrylic foot as close as practical to the root near the main body. V5 measures 6 mm along the slot from its start and 6 mm into the foot. Lower the bracket shoulders locally to clear this bore. Never drill it through the bracket. The prototype uses Ø6 provisionally. Confirm the retainer diameter and edge margins before fabrication.
 
+## Cladding Blocks with MDF Core and LED Slot
+
+For ceiling or wall blocks in painted steel or stainless steel, read `references/KHOI-OP.md` before modelling. These rules do not apply to fins, acrylic feet or brackets. Treat every dimension there as a reference from one room and confirm it for the current project. The `MHDungKhoi` command does not build these blocks yet.
+
 ## Validation and Review
 
 Use separate named layers for the sleeve, acrylic and bracket. Reopen the assembled file, run `_SelBadObjects` and check `_ShowEdges`. Expect a closed acrylic solid and open sheet surfaces. Verify three sleeve axes, two bracket axes and one acrylic axis. Capture the installed bracket with the sleeve and blade temporarily hidden, then restore the assembly.

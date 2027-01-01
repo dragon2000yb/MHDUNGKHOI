@@ -12,7 +12,7 @@ Rút từ khối 3D của hai phòng: phòng A có 20 cánh, phòng B có 34 cá
 | Mica | dày 8, chân sâu 12 | như phòng A | như phòng A |
 | Tay tôn rộng | 26, hở 2 mỗi bên (đã chốt) | như phòng A | hở 2 |
 | Khe trên tay tôn | 2 | 2 | |
-| Tay tôn dài | 120 đến 127 | 151 đến 182 | khoảng 120 |
+| Tay tôn dài, đo trên trục giữa | 120 | 150 | khoảng 120 |
 | Hai lỗ vít Ø6 | cách nhau 60 (đã chốt), cao hơn đáy tay 15,4 | như phòng A | cách nhau 38, cao 15,45 |
 | Chốt mica Ø6 | cách mép mica 9 (đã chốt) | như phòng A | cách mép 6 |
 
